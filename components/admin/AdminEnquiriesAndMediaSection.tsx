@@ -19,6 +19,10 @@ import {
   type MediaFolder,
   type UploadedMediaResult,
 } from "@/lib/cloudinary";
+import {
+  buildDownloadFilename,
+  downloadAuthorizedImage,
+} from "@/lib/download-image";
 import { recordAdminActivity } from "@/lib/admin/cms-helpers";
 import type { ConfirmState } from "./AdminShared";
 
@@ -371,6 +375,7 @@ export function MediaLibraryPanel({
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [preview, setPreview] = useState<MediaLibraryItem | null>(null);
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -544,6 +549,39 @@ export function MediaLibraryPanel({
                     )}
                   </button>
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={downloadingId === item.id}
+                      onClick={async () => {
+                        setDownloadingId(item.id);
+                        try {
+                          const name = buildDownloadFilename(
+                            item.alt_text || item.filename,
+                            item.secure_url,
+                          );
+                          await downloadAuthorizedImage(item.secure_url, name);
+                          onNotify("success", `Downloaded "${name}".`);
+                        } catch (err) {
+                          onNotify(
+                            "error",
+                            err instanceof Error
+                              ? err.message
+                              : "Unable to download image.",
+                          );
+                        } finally {
+                          setDownloadingId(null);
+                        }
+                      }}
+                      className="text-slate-600 hover:text-slate-900 disabled:opacity-50 cursor-pointer"
+                      aria-label="Download image"
+                      title="Download original image"
+                    >
+                      {downloadingId === item.id ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Download className="w-4 h-4" />
+                      )}
+                    </button>
                     <button
                       type="button"
                       onClick={() => setPreview(item)}

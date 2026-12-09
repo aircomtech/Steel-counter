@@ -283,6 +283,7 @@ export const DEFAULT_SITE_DATA: PublishedSiteData = {
     { id: "cat-1", name: "Industrial", slug: "industrial", description: "", display_order: 1, is_published: true },
     { id: "cat-2", name: "Logistics", slug: "logistics", description: "", display_order: 2, is_published: true },
     { id: "cat-3", name: "Commercial", slug: "commercial", description: "", display_order: 3, is_published: true },
+    { id: "cat-11", name: "Commercial Complex", slug: "commercial-complex", description: "", display_order: 11, is_published: true },
     { id: "cat-4", name: "Structural Steel", slug: "structural-steel", description: "", display_order: 4, is_published: true },
     { id: "cat-5", name: "Heavy Industrial", slug: "heavy-industrial", description: "", display_order: 5, is_published: true },
     { id: "cat-6", name: "Temperature Controlled", slug: "temperature-controlled", description: "", display_order: 6, is_published: true },

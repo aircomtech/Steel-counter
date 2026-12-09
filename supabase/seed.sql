@@ -156,6 +156,7 @@ values
   ('Industrial', 'industrial', 1, true),
   ('Logistics', 'logistics', 2, true),
   ('Commercial', 'commercial', 3, true),
+  ('Commercial Complex', 'commercial-complex', 11, true),
   ('Structural Steel', 'structural-steel', 4, true),
   ('Heavy Industrial', 'heavy-industrial', 5, true),
   ('Temperature Controlled', 'temperature-controlled', 6, true),
