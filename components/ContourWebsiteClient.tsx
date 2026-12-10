@@ -541,10 +541,36 @@ export default function ContourWebsiteClient({ initialData }: Props) {
 
           {heroFacility && (
             <div className="facilityHero">
-              <img
-                src={optimizeImageUrl(heroFacility.image_url || "/facilities.jpg", 1200)}
-                alt={heroFacility.title}
-              />
+              <figure style={{ position: "relative", margin: 0, width: "100%", height: "100%" }}>
+                <img
+                  src={optimizeImageUrl(heroFacility.image_url || "/steel-erection-aerial-01.jpeg", 1200)}
+                  alt={heroFacility.title}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = heroFacility.image_url || "/steel-erection-aerial-01.jpeg";
+                    void downloadAuthorizedImage(
+                      url,
+                      buildDownloadFilename(heroFacility.title, url, 1),
+                    );
+                  }}
+                  style={{
+                    position: "absolute",
+                    bottom: 12,
+                    right: 12,
+                    background: "rgba(8,17,28,0.82)",
+                    color: "#fff",
+                    border: "1px solid rgba(255,255,255,0.25)",
+                    padding: "6px 12px",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Download Photo ↓
+                </button>
+              </figure>
               <div>
                 <strong>{heroFacility.subtitle || "5 Acres"}</strong>
                 <span>{heroFacility.title}</span>
@@ -556,12 +582,38 @@ export default function ContourWebsiteClient({ initialData }: Props) {
           {machineFacilities.length > 0 && (
             <div className="machineGrid">
               {machineFacilities.map((machine, idx) => (
-                <article key={machine.id}>
+                <article key={machine.id} style={{ position: "relative" }}>
                   {machine.image_url && (
-                    <img
-                      src={optimizeImageUrl(machine.image_url, 800)}
-                      alt={machine.title}
-                    />
+                    <figure style={{ position: "relative", margin: 0 }}>
+                      <img
+                        src={optimizeImageUrl(machine.image_url, 800)}
+                        alt={machine.title}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!machine.image_url) return;
+                          void downloadAuthorizedImage(
+                            machine.image_url,
+                            buildDownloadFilename(machine.title, machine.image_url, idx + 1),
+                          );
+                        }}
+                        style={{
+                          position: "absolute",
+                          top: 10,
+                          right: 10,
+                          background: "rgba(8,17,28,0.82)",
+                          color: "#fff",
+                          border: "1px solid rgba(255,255,255,0.25)",
+                          padding: "5px 10px",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Save Photo ↓
+                      </button>
+                    </figure>
                   )}
                   <div>
                     <span>{machine.item_number || String(idx + 1).padStart(2, "0")}</span>
