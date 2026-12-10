@@ -4,10 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { optimizeImageUrl } from "@/lib/cloudinary";
-import {
-  buildDownloadFilename,
-  downloadAuthorizedImage,
-} from "@/lib/download-image";
 import type { ProjectItem, PublishedSiteData } from "@/lib/cms/types";
 
 interface Props {
@@ -39,14 +35,6 @@ export default function ContourWebsiteClient({ initialData }: Props) {
   const [isMobile, setIsMobile] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
-  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
-  const [downloadStatus, setDownloadStatus] = useState<{
-    type: "success" | "error";
-    text: string;
-    retryUrl?: string;
-    retryName?: string;
-    retryKey?: string;
-  } | null>(null);
 
   // Enquiry form state
   const [customerName, setCustomerName] = useState("");
@@ -541,36 +529,10 @@ export default function ContourWebsiteClient({ initialData }: Props) {
 
           {heroFacility && (
             <div className="facilityHero">
-              <figure style={{ position: "relative", margin: 0, width: "100%", height: "100%" }}>
-                <img
-                  src={optimizeImageUrl(heroFacility.image_url || "/steel-erection-aerial-01.jpeg", 1200)}
-                  alt={heroFacility.title}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const url = heroFacility.image_url || "/steel-erection-aerial-01.jpeg";
-                    void downloadAuthorizedImage(
-                      url,
-                      buildDownloadFilename(heroFacility.title, url, 1),
-                    );
-                  }}
-                  style={{
-                    position: "absolute",
-                    bottom: 12,
-                    right: 12,
-                    background: "rgba(8,17,28,0.82)",
-                    color: "#fff",
-                    border: "1px solid rgba(255,255,255,0.25)",
-                    padding: "6px 12px",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Download Photo ↓
-                </button>
-              </figure>
+              <img
+                src={optimizeImageUrl(heroFacility.image_url || "/steel-erection-aerial-01.jpeg", 1200)}
+                alt={heroFacility.title}
+              />
               <div>
                 <strong>{heroFacility.subtitle || "5 Acres"}</strong>
                 <span>{heroFacility.title}</span>
@@ -582,38 +544,12 @@ export default function ContourWebsiteClient({ initialData }: Props) {
           {machineFacilities.length > 0 && (
             <div className="machineGrid">
               {machineFacilities.map((machine, idx) => (
-                <article key={machine.id} style={{ position: "relative" }}>
+                <article key={machine.id}>
                   {machine.image_url && (
-                    <figure style={{ position: "relative", margin: 0 }}>
-                      <img
-                        src={optimizeImageUrl(machine.image_url, 800)}
-                        alt={machine.title}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!machine.image_url) return;
-                          void downloadAuthorizedImage(
-                            machine.image_url,
-                            buildDownloadFilename(machine.title, machine.image_url, idx + 1),
-                          );
-                        }}
-                        style={{
-                          position: "absolute",
-                          top: 10,
-                          right: 10,
-                          background: "rgba(8,17,28,0.82)",
-                          color: "#fff",
-                          border: "1px solid rgba(255,255,255,0.25)",
-                          padding: "5px 10px",
-                          fontSize: 11,
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Save Photo ↓
-                      </button>
-                    </figure>
+                    <img
+                      src={optimizeImageUrl(machine.image_url, 800)}
+                      alt={machine.title}
+                    />
                   )}
                   <div>
                     <span>{machine.item_number || String(idx + 1).padStart(2, "0")}</span>
@@ -701,10 +637,16 @@ export default function ContourWebsiteClient({ initialData }: Props) {
               <article
                 key={project.id}
                 onClick={() => {
-                  setSelectedProject(project);
-                  setDownloadStatus(null);
+                  if (project.description || (project.gallery && project.gallery.length > 0)) {
+                    setSelectedProject(project);
+                  }
                 }}
-                style={{ cursor: "pointer" }}
+                style={{
+                  cursor:
+                    project.description || (project.gallery && project.gallery.length > 0)
+                      ? "pointer"
+                      : "default",
+                }}
               >
                 <div className="galleryPhoto">
                   <img
@@ -737,19 +679,13 @@ export default function ContourWebsiteClient({ initialData }: Props) {
           className="projectModalBackdrop"
           role="dialog"
           aria-modal="true"
-          onClick={() => {
-            setSelectedProject(null);
-            setDownloadStatus(null);
-          }}
+          onClick={() => setSelectedProject(null)}
         >
           <div className="projectModal" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               className="projectModalClose"
-              onClick={() => {
-                setSelectedProject(null);
-                setDownloadStatus(null);
-              }}
+              onClick={() => setSelectedProject(null)}
               aria-label="Close project details"
             >
               ✕
@@ -767,111 +703,6 @@ export default function ContourWebsiteClient({ initialData }: Props) {
                 </p>
               )}
               {selectedProject.description && <p>{selectedProject.description}</p>}
-
-              <div style={{ marginTop: 16, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-                <button
-                  type="button"
-                  disabled={downloadingKey === "cover"}
-                  onClick={async () => {
-                    const name = buildDownloadFilename(
-                      selectedProject.title,
-                      selectedProject.cover_image_url,
-                      1,
-                    );
-                    setDownloadingKey("cover");
-                    setDownloadStatus(null);
-                    try {
-                      await downloadAuthorizedImage(selectedProject.cover_image_url, name);
-                      setDownloadStatus({
-                        type: "success",
-                        text: `Downloaded ${name}`,
-                      });
-                    } catch (err) {
-                      setDownloadStatus({
-                        type: "error",
-                        text:
-                          err instanceof Error
-                            ? err.message
-                            : "Unable to download image.",
-                        retryUrl: selectedProject.cover_image_url,
-                        retryName: name,
-                        retryKey: "cover",
-                      });
-                    } finally {
-                      setDownloadingKey(null);
-                    }
-                  }}
-                  className="button buttonPrimary"
-                  style={{ minHeight: 42, padding: "0 18px", gap: 12 }}
-                >
-                  {downloadingKey === "cover" ? "Downloading..." : "Download Image"} <span>↓</span>
-                </button>
-              </div>
-
-              {downloadStatus && (
-                <div
-                  role="status"
-                  style={{
-                    marginTop: 12,
-                    padding: "10px 14px",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    background:
-                      downloadStatus.type === "success" ? "#ecfdf5" : "#fef2f2",
-                    border:
-                      downloadStatus.type === "success"
-                        ? "1px solid #a7f3d0"
-                        : "1px solid #fecaca",
-                    color:
-                      downloadStatus.type === "success" ? "#065f46" : "#991b1b",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                  }}
-                >
-                  <span>{downloadStatus.text}</span>
-                  {downloadStatus.type === "error" && downloadStatus.retryUrl && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!downloadStatus.retryUrl || !downloadStatus.retryName) return;
-                        setDownloadingKey(downloadStatus.retryKey || "cover");
-                        try {
-                          await downloadAuthorizedImage(
-                            downloadStatus.retryUrl,
-                            downloadStatus.retryName,
-                          );
-                          setDownloadStatus({
-                            type: "success",
-                            text: `Downloaded ${downloadStatus.retryName}`,
-                          });
-                        } catch (err) {
-                          setDownloadStatus({
-                            ...downloadStatus,
-                            text:
-                              err instanceof Error
-                                ? err.message
-                                : "Unable to download image.",
-                          });
-                        } finally {
-                          setDownloadingKey(null);
-                        }
-                      }}
-                      style={{
-                        border: "1px solid #991b1b",
-                        padding: "4px 10px",
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        background: "#fff",
-                      }}
-                    >
-                      Retry
-                    </button>
-                  )}
-                </div>
-              )}
 
               {selectedProject.gallery && selectedProject.gallery.length > 0 && (
                 <div className="projectModalGallery">

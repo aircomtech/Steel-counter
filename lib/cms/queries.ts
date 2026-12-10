@@ -21,6 +21,22 @@ import type {
   WhyPebBenefit,
 } from "./types";
 
+const CLEAN_IMAGE_FALLBACKS: Record<string, string> = {
+  "/facilities.jpg": "/steel-erection-aerial-01.jpeg",
+  "/multitorch.jpg": "/multi-level-steel-frame-02.jpeg",
+  "/hbeam.jpg": "/completed-industrial-facility.jpeg",
+  "/automaticsaw.jpg": "/edible-oil-refinery.jpeg",
+  "/new-project-dark-facility.jpeg": "/hero-industrial.png",
+  "/boiler-house.jpg": "/completed-industrial-facility.jpeg",
+  "/new-project-green-facility.jpeg": "/project-industrial-campus-clean.png",
+  "/logistics-ware-house.jpg": "/factory.jpg",
+};
+
+function cleanImageUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  return CLEAN_IMAGE_FALLBACKS[url] ?? url;
+}
+
 export async function getPublishedSiteData(): Promise<PublishedSiteData> {
   const client = createPublicSupabaseClient();
   if (!client) {
@@ -94,7 +110,13 @@ export async function getPublishedSiteData(): Promise<PublishedSiteData> {
           : DEFAULT_SITE_DATA.navigation,
       heroSlides:
         !slidesRes.error && slidesRes.data
-          ? (slidesRes.data as HeroSlide[])
+          ? (slidesRes.data as HeroSlide[]).map((s) => ({
+              ...s,
+              desktop_image_url: cleanImageUrl(s.desktop_image_url),
+              mobile_image_url: s.mobile_image_url
+                ? cleanImageUrl(s.mobile_image_url)
+                : null,
+            }))
           : DEFAULT_SITE_DATA.heroSlides,
       about:
         !aboutRes.error && aboutRes.data
@@ -118,7 +140,10 @@ export async function getPublishedSiteData(): Promise<PublishedSiteData> {
           : DEFAULT_SITE_DATA.whyPebBenefits,
       facilities:
         !facilitiesRes.error && facilitiesRes.data
-          ? (facilitiesRes.data as FacilityItem[])
+          ? (facilitiesRes.data as FacilityItem[]).map((f) => ({
+              ...f,
+              image_url: f.image_url ? cleanImageUrl(f.image_url) : null,
+            }))
           : DEFAULT_SITE_DATA.facilities,
       qualityItems:
         !qualityItemsRes.error && qualityItemsRes.data

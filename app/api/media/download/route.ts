@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const ALLOWED_REMOTE_HOSTS = new Set([
   "res.cloudinary.com",
@@ -21,6 +22,15 @@ function sanitizeFilename(raw: string, fallbackExt = "jpg"): string {
 
 export async function GET(request: Request) {
   try {
+    const supabase = await createServerSupabaseClient();
+    const authUser = supabase ? (await supabase.auth.getUser()).data.user : null;
+    if (!authUser) {
+      return NextResponse.json(
+        { error: "Unauthorized. Only signed-in administrators can download original media." },
+        { status: 401 },
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const targetUrl = (searchParams.get("url") || "").trim();
     const requestedName = (searchParams.get("filename") || "").trim();
