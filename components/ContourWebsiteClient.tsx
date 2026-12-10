@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { optimizeImageUrl } from "@/lib/cloudinary";
+import { CleanDownloadableImage } from "@/components/CleanDownloadableImage";
 import type { ProjectItem, PublishedSiteData } from "@/lib/cms/types";
 
 interface Props {
@@ -96,27 +97,6 @@ export default function ContourWebsiteClient({ initialData }: Props) {
     );
     return () => window.clearInterval(timer);
   }, [slideCount, slideDuration]);
-
-  useEffect(() => {
-    const preventContextMenu = (event: MouseEvent) => event.preventDefault();
-    const preventMediaDrag = (event: DragEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("img, video, .heroSlide")) event.preventDefault();
-    };
-    const preventSaveShortcut = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s")
-        event.preventDefault();
-    };
-
-    document.addEventListener("contextmenu", preventContextMenu);
-    document.addEventListener("dragstart", preventMediaDrag);
-    document.addEventListener("keydown", preventSaveShortcut);
-    return () => {
-      document.removeEventListener("contextmenu", preventContextMenu);
-      document.removeEventListener("dragstart", preventMediaDrag);
-      document.removeEventListener("keydown", preventSaveShortcut);
-    };
-  }, []);
 
   const regularNav = navigation.filter((n) => !n.is_cta);
   const ctaNav = navigation.find((n) => n.is_cta) ?? {
@@ -221,9 +201,14 @@ export default function ContourWebsiteClient({ initialData }: Props) {
                 <div
                   key={slide.id}
                   className={`heroSlide ${index === safeSlideIndex ? "isActive" : ""}`}
-                  style={{ backgroundImage: `url("${bgImg}")` }}
                   aria-hidden={index !== safeSlideIndex}
                 >
+                  <img
+                    src={bgImg}
+                    alt={slide.title || slide.tag}
+                    draggable={true}
+                    className="heroSlideImg"
+                  />
                   {slide.video_url && (
                     <video
                       className="originalHeroReel"
@@ -317,6 +302,26 @@ export default function ContourWebsiteClient({ initialData }: Props) {
                 </a>
                 <a className="button buttonGhost" href={currentSlide.secondary_cta_url || "#contact"}>
                   {currentSlide.secondary_cta_label || "Request a Quote"} <span>→</span>
+                </a>
+                <a
+                  className="button buttonGhost"
+                  href={
+                    (isMobile && currentSlide.mobile_image_url
+                      ? currentSlide.mobile_image_url
+                      : currentSlide.desktop_image_url
+                    ).startsWith("http")
+                      ? `/api/download-image?url=${encodeURIComponent(
+                          isMobile && currentSlide.mobile_image_url
+                            ? currentSlide.mobile_image_url
+                            : currentSlide.desktop_image_url,
+                        )}&filename=${encodeURIComponent(`contour-${currentSlide.tag.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.jpg`)}`
+                      : isMobile && currentSlide.mobile_image_url
+                        ? currentSlide.mobile_image_url
+                        : currentSlide.desktop_image_url
+                  }
+                  download={`contour-${currentSlide.tag.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.jpg`}
+                >
+                  Download Photo <span>↓</span>
                 </a>
               </div>
             </div>
@@ -529,9 +534,10 @@ export default function ContourWebsiteClient({ initialData }: Props) {
 
           {heroFacility && (
             <div className="facilityHero">
-              <img
+              <CleanDownloadableImage
                 src={optimizeImageUrl(heroFacility.image_url || "/steel-erection-aerial-01.jpeg", 1200)}
                 alt={heroFacility.title}
+                filename="contour-facility-overview.jpeg"
               />
               <div>
                 <strong>{heroFacility.subtitle || "5 Acres"}</strong>
@@ -546,10 +552,13 @@ export default function ContourWebsiteClient({ initialData }: Props) {
               {machineFacilities.map((machine, idx) => (
                 <article key={machine.id}>
                   {machine.image_url && (
-                    <img
-                      src={optimizeImageUrl(machine.image_url, 800)}
-                      alt={machine.title}
-                    />
+                    <figure style={{ height: 220, margin: 0 }}>
+                      <CleanDownloadableImage
+                        src={optimizeImageUrl(machine.image_url, 800)}
+                        alt={machine.title}
+                        filename={`contour-facility-${idx + 1}.jpeg`}
+                      />
+                    </figure>
                   )}
                   <div>
                     <span>{machine.item_number || String(idx + 1).padStart(2, "0")}</span>
@@ -649,17 +658,11 @@ export default function ContourWebsiteClient({ initialData }: Props) {
                 }}
               >
                 <div className="galleryPhoto">
-                  <img
+                  <CleanDownloadableImage
                     src={optimizeImageUrl(project.cover_image_url, 800)}
                     alt={`${project.title} by Contour Steel`}
+                    filename={`${project.slug || "project"}.jpeg`}
                     loading="lazy"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (!img.dataset.fallbackApplied) {
-                        img.dataset.fallbackApplied = "1";
-                        img.src = "/hero-industrial.png";
-                      }
-                    }}
                   />
                 </div>
                 <div>

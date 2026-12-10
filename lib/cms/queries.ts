@@ -30,6 +30,29 @@ const CLEAN_IMAGE_FALLBACKS: Record<string, string> = {
   "/boiler-house.jpg": "/completed-industrial-facility.jpeg",
   "/new-project-green-facility.jpeg": "/project-industrial-campus-clean.png",
   "/logistics-ware-house.jpg": "/factory.jpg",
+  "/car-showroom.jpg": "/project-industrial-campus-clean.png",
+  "/cold-storage.jpg": "/completed-industrial-facility.jpeg",
+  "/decking-installation.jpeg": "/steel-erection-aerial-01.jpeg",
+  "/feed-mill.jpg": "/edible-oil-refinery.jpeg",
+  "/hmda-truck-dock-logistics-township.jpeg": "/project-industrial-campus-clean.png",
+  "/multi-level-steel-frame-01.jpeg": "/multi-level-steel-frame-02.jpeg",
+  "/netra-furniture-mall.jpeg": "/project-industrial-campus-clean.png",
+  "/new-project-blue-facility.jpeg": "/factory.jpg",
+  "/new-project-herbochem.png": "/new-project-herbochem.jpeg",
+  "/new-project-multilevel-frame.jpeg": "/multi-level-steel-frame-02.jpeg",
+  "/new-project-roofing-progress.jpeg": "/steel-erection-aerial-01.jpeg",
+  "/new-project-steel-frame.jpeg": "/multi-level-steel-frame-02.jpeg",
+  "/project-industrial-complex-aerial.jpeg": "/project-industrial-campus-clean.png",
+  "/project-multistorey-facility.jpeg": "/multi-level-steel-frame-02.jpeg",
+  "/project-preengineered-warehouse.jpeg": "/completed-industrial-facility.jpeg",
+  "/project-process-plant.jpeg": "/edible-oil-refinery.jpeg",
+  "/project-progress-aerial.jpeg": "/steel-erection-aerial-01.jpeg",
+  "/refinery.jpg": "/edible-oil-refinery.jpeg",
+  "/steel-erection-aerial-02.jpeg": "/steel-erection-aerial-01.jpeg",
+  "/steel-rolling-mill.jpg": "/edible-oil-refinery.jpeg",
+  "/steel-structure-erection.jpeg": "/steel-erection-aerial-01.jpeg",
+  "/warehouse-cluster.jpeg": "/completed-industrial-facility.jpeg",
+  "/warehouse-interior-racking.jpeg": "/hero-industrial.png",
 };
 
 function cleanImageUrl(url: string | null | undefined): string {
@@ -95,9 +118,16 @@ export async function getPublishedSiteData(): Promise<PublishedSiteData> {
       !projectsRes.error && projectsRes.data
         ? (projectsRes.data as ProjectItem[]).map((p) => ({
             ...p,
-            gallery: galleryByProject.get(p.id) ?? [],
+            cover_image_url: cleanImageUrl(p.cover_image_url),
+            gallery: (galleryByProject.get(p.id) ?? []).map((g) => ({
+              ...g,
+              image_url: cleanImageUrl(g.image_url),
+            })),
           }))
-        : DEFAULT_SITE_DATA.projects;
+        : DEFAULT_SITE_DATA.projects.map((p) => ({
+            ...p,
+            cover_image_url: cleanImageUrl(p.cover_image_url),
+          }));
 
     return {
       settings:
