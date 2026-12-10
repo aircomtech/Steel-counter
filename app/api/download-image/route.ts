@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const ALLOWED_HOSTS = new Set([
   "res.cloudinary.com",
@@ -9,6 +10,12 @@ const ALLOWED_HOSTS = new Set([
 ]);
 
 export async function GET(req: NextRequest) {
+  const supabase = await createServerSupabaseClient();
+  const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const imageUrl = req.nextUrl.searchParams.get("url");
   const filename =
     req.nextUrl.searchParams.get("filename") || "steel-facility.jpg";
